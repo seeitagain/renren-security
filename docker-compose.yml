@@ -1,14 +1,48 @@
-version: '2'
+version: '3.8'
+
 services:
-  renren-admin:
-    image: renren/renren-admin
-    ports:
-    - "8080:8080"
+  mysql:
+    image: mysql:8.4.7
+    container_name: mysql # 容器命名为 mysql
     environment:
-    - spring.profiles.active=dev
-  renren-api:
-    image: renren/renren-api
+      MYSQL_ROOT_PASSWORD: root # root 用户密码
+      MYSQL_DATABASE: renren_security # 自动创建数据库
+      MYSQL_USER: renren # 创建普通用户
+      MYSQL_PASSWORD: '!!Renren_1234' # 用户密码（包含特殊字符用引号包裹）
+    volumes:
+      # Windows 路径挂载，将数据持久化到宿主机
+      - C:\project\githubProject\security-system\security-docker\mysql\mysql:/var/lib/mysql
     ports:
-    - "8081:8081"
+      # 暴露 MySQL 默认端口
+      - "3306:3306"
+    restart: unless-stopped # 自动重启策略
+
+  security-ui:
+    image: renren-ui:1.0.0
+    container_name: security-ui
+    ports:
+      - "8001:8001"
+    depends_on:
+      - security-admin
+    restart: unless-stopped
+
+  security-admin:
+    image: renren-admin:1.0.0
+    container_name: security-admin
     environment:
-    - spring.profiles.active=dev
+      DB_DIALECT: mysql
+      DB_HOST: mysql # 使用服务名（Docker 内部 DNS）
+      DB_PORT: 3306
+      #DB_DATABASE: renren_security
+      #DB_USER: renren
+      #DB_PASSWORD: '!!Renren_1234'
+      SPRING_DATASOURCE_DRUID_URL: jdbc:mysql://mysql:3306/renren_security?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_DRUID_USERNAME: renren
+      SPRING_DATASOURCE_DRUID_PASSWORD: '!!Renren_1234'
+    volumes:
+      - C:\project\githubProject\security-system\security-docker\mysql\security-admin:/app/security-admin/storage
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    restart: unless-stopped
